@@ -12,13 +12,19 @@ button{background:#f08a7e;color:#fff;cursor:pointer}
 #login form{background:#fff;padding:30px;border-radius:16px;display:flex;flex-direction:column;gap:12px;width:340px;font-size:16px}
 #login input{border:1px solid #ccc}
 #login a{color:#888;font-size:14px;text-align:center}
-iframe{width:100%;height:calc(100vh - 110px);border:0;background:#ddd}
+main{display:flex;gap:12px;padding:12px;align-items:flex-start}
+#form{flex:1;min-width:0}
+#form h3{margin:18px 0 6px;color:#1f4d3a;cursor:pointer}
+#form input{width:100%;box-sizing:border-box;margin:3px 0;border:1px solid #ccc;background:#fff}
+#pv{width:440px;height:calc(100vh - 110px);overflow:auto;position:sticky;top:100px;background:#ddd;border-radius:8px}
+iframe{width:1100px;height:21000px;border:0;transform:scale(.4);transform-origin:0 0}
+@media(max-width:800px){#pv{display:none}}
 </style></head><body>
 <header>
  <b>카드 주보 관리자</b>
  <button id="save">💾 저장하기</button>
  <a href="./" target="_blank" style="color:#fff">주보 보기 ↗</a>
- <div id="msg">글자를 눌러 바로 고치세요. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 주보에 반영됩니다.</div>
+ <div id="msg">아래 칸의 글자를 고치세요. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 주보에 반영됩니다.</div>
 </header>
 <div id="login"><form id="lf">
  <b style="font-size:20px">🔒 관리자 들어가기</b>
@@ -28,8 +34,24 @@ iframe{width:100%;height:calc(100vh - 110px);border:0;background:#ddd}
  <div id="lmsg"></div>
  <a href="#" id="reset">열쇠를 다시 넣기</a>
 </form></div>
-<iframe id="f" src="index.html?edit"></iframe>
+<main><div id="form">불러오는 중…</div><div id="pv"><iframe id="f" src="index.html?edit"></iframe></div></main>
 <script>
+// 주보의 글자 한 줄마다 입력칸을 만듦. 칸에서 고치면 글자만 바뀌고 모양·틀은 그대로 지켜짐
+const $f=document.getElementById('f');
+$f.onload=()=>{
+ const form=document.getElementById('form'); form.innerHTML='';
+ $f.contentDocument.querySelectorAll('.card').forEach((card,i)=>{
+  const h=document.createElement('h3'); h.textContent=`${i+1}쪽 ${card.querySelector('h2')?.textContent||''}`;
+  h.onclick=()=>document.getElementById('pv').scrollTop=card.offsetTop*.4; form.append(h);
+  const w=document.createTreeWalker(card,NodeFilter.SHOW_TEXT);
+  for(let t;t=w.nextNode();)if(t.nodeValue.trim()){
+   const [,a,v,z]=t.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/); // 앞뒤 빈칸은 지켜서 글자가 붙지 않게
+   const inp=document.createElement('input'); inp.value=v;
+   inp.oninput=()=>t.nodeValue=a+inp.value+z;
+   inp.onfocus=h.onclick; form.append(inp);
+  }
+ });
+};
 // 저장소 이름은 주소에서 알아냄: https://아이디.github.io/저장소/admin.html
 const owner=location.hostname.split('.')[0], repo=location.pathname.split('/')[1];
 const api=`https://api.github.com/repos/${owner}/${repo}/contents/index.html`;
@@ -68,9 +90,8 @@ $('lf').onsubmit=async e=>{
 document.getElementById('save').onclick=async()=>{
  if(!token)return location.reload();
  const doc=document.getElementById('f').contentDocument;
- doc.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+ doc.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable')); // 예전 방식 흔적 지움
  const html='<!doctype html>\n'+doc.documentElement.outerHTML;
- doc.querySelectorAll('.card').forEach(c=>c.contentEditable=true);
  const h={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
  msg.textContent='저장하는 중…';
  try{

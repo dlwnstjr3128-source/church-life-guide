@@ -264,8 +264,8 @@ td.m{font-family:'GmarketSansBold';color:#f06a5c;text-align:center;width:90px;fo
 <script>
 // 주소 끝에 #3 처럼 번호를 붙이면 그 카드 한 장만 보여 줌 (PNG 저장용)
 const n=+location.hash.slice(1);
-// 관리자(admin.html)가 ?edit 로 열면: 쪽번호를 붙이지 않고 글을 고칠 수 있게 함
-if(location.search=='?edit')document.querySelectorAll('.card').forEach(c=>c.contentEditable=true);else
+// 관리자(admin.html)가 ?edit 로 열면 쪽번호를 붙이지 않음 (저장 때 파일에 섞이지 않게)
+if(location.search!='?edit')
 document.querySelectorAll('.card').forEach((c,i,a)=>{
  if(i)c.insertAdjacentHTML('beforeend',`<div class="foot" style="bottom:52px;font-size:24px">${i+1} / ${a.length}</div>`);
  if(n&&i+1!==n)c.remove();
