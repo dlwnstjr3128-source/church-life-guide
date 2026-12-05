@@ -271,8 +271,8 @@ document.querySelectorAll('.card').forEach((c,i,a)=>{
  if(i)c.insertAdjacentHTML('beforeend',`<div class="foot" style="bottom:52px;font-size:24px">${i+1} / ${a.length}</div>`);
  if(n&&i+1!==n)c.remove();
 });
-// 컴퓨터(마우스)에서만 오른쪽 위에 관리자 버튼. 스크립트로 붙여서 관리자 저장 때 파일에 섞이지 않음
-if(location.search!='?edit'&&!n&&matchMedia('(hover:hover) and (pointer:fine)').matches)
+// 오른쪽 위에 관리자 버튼. 스크립트로 붙여서 관리자 저장 때 파일에 섞이지 않음
+if(location.search!='?edit'&&!n)
  document.body.insertAdjacentHTML('beforeend','<a href="admin.html" style="position:fixed;top:16px;right:16px;z-index:9;background:#1f4d3a;color:#fff;padding:12px 22px;border-radius:30px;font-size:20px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.25)">⚙️ 관리자</a>');
 if(n)document.body.style.background='none',document.querySelector('.card').style.margin=0;
 </script>
