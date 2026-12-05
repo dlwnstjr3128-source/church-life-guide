@@ -15,7 +15,13 @@ button{background:#f08a7e;color:#fff;cursor:pointer}
 main{display:flex;gap:12px;padding:12px;align-items:flex-start}
 #form{flex:1;min-width:0}
 #form h3{margin:18px 0 6px;color:#1f4d3a;cursor:pointer}
-#form input{width:100%;box-sizing:border-box;margin:3px 0;border:1px solid #ccc;background:#fff}
+#form input{box-sizing:border-box;border:1px solid #ccc;background:#fff}
+.ln{display:flex;gap:4px;margin:3px 0;align-items:center;flex-wrap:wrap}
+.ln input:first-child{flex:1;min-width:200px}
+.ln input[type=number]{width:64px;padding:8px 4px}
+.ln input[type=color]{width:40px;height:36px;padding:2px}
+.ln select{font-size:14px;padding:7px 4px;border-radius:8px;border:1px solid #ccc}
+.ln button{font-size:13px;padding:7px 8px;background:#6b8f7d}
 #pv{width:440px;height:calc(100vh - 110px);overflow:auto;position:sticky;top:100px;background:#ddd;border-radius:8px}
 iframe{width:1100px;height:21000px;border:0;transform:scale(.4);transform-origin:0 0}
 @media(max-width:800px){#pv{display:none}}
@@ -24,7 +30,7 @@ iframe{width:1100px;height:21000px;border:0;transform:scale(.4);transform-origin
  <b>카드 주보 관리자</b>
  <button id="save">💾 저장하기</button>
  <a href="./" target="_blank" style="color:#fff">주보 보기 ↗</a>
- <div id="msg">아래 칸의 글자를 고치세요. 쪽마다 [➕ 아래에 빈 쪽]·[📄 이 쪽 복사]·[🗑 이 쪽 지우기] 단추가 있습니다. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 주보에 반영됩니다.</div>
+ <div id="msg">아래 칸의 글자를 고치세요. 줄마다 [크기·색·모양·굵게·기울임]과 [➕ 줄 추가]·[🗑 줄 지우기]가 있습니다. 쪽마다 [➕ 아래에 빈 쪽]·[📄 이 쪽 복사]·[🗑 이 쪽 지우기] 단추가 있습니다. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 주보에 반영됩니다.</div>
 </header>
 <div id="login"><form id="lf">
  <b style="font-size:20px">🔒 관리자 들어가기</b>
@@ -58,9 +64,32 @@ function render(){
   const w=doc.createTreeWalker(card,NodeFilter.SHOW_TEXT);
   for(let t;t=w.nextNode();)if(t.nodeValue.trim()){
    const [,a,v,z]=t.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/); // 앞뒤 빈칸은 지켜서 글자가 붙지 않게
+   // 줄 = 글자를 품은 한 줄 단위(표의 한 행, 목록 한 칸, 문단 등)
+   let line=t.parentElement.closest('tr,li,.row,p,h2,h3,.tag,.blank,small,div'); if(!card.contains(line)||line===card)line=t.parentElement;
+   // 모양은 이 글자만 바꿈: 부모에 다른 것도 섞여 있으면 글자를 <span>으로 감싸서 바꿈
+   const el=()=>{let p=t.parentElement; if(p.childNodes.length>1){p=doc.createElement('span');t.replaceWith(p);p.append(t)} return p};
+   const cs=doc.defaultView.getComputedStyle(t.parentElement);
+   const row=document.createElement('div'); row.className='ln';
    const inp=document.createElement('input'); inp.value=v;
    inp.oninput=()=>t.nodeValue=a+inp.value+z;
-   inp.onfocus=h.onclick; form.append(inp);
+   inp.onfocus=h.onclick;
+   const size=document.createElement('input'); size.type='number'; size.min=10; size.max=150; size.title='글자 크기'; size.value=parseInt(cs.fontSize);
+   size.oninput=()=>el().style.fontSize=size.value+'px';
+   const col=document.createElement('input'); col.type='color'; col.title='글자 색';
+   col.value='#'+cs.color.match(/\d+/g).slice(0,3).map(x=>(+x).toString(16).padStart(2,'0')).join('');
+   col.oninput=()=>el().style.color=col.value;
+   const font=document.createElement('select'); font.title='글자 모양';
+   font.innerHTML='<option value="">모양 그대로</option><option value="Apple SD Gothic Neo,sans-serif">고딕(기본)</option><option value="GmarketSansMedium">둥근 고딕</option><option value="GmarketSansBold">둥근 고딕 굵게</option><option value="NanumMyeongjo,AppleMyungjo,serif">명조(성경 말씀)</option>';
+   font.onchange=()=>el().style.fontFamily=font.value;
+   // 누를 때마다 켜기/끄기
+   const tog=(label,prop,on,isOn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;
+    b.onclick=()=>{const e=el();e.style[prop]=isOn(doc.defaultView.getComputedStyle(e)[prop])?'normal':on};return b};
+   const add=document.createElement('button'); add.type='button'; add.textContent='➕'; add.title='이 줄 아래에 같은 줄 하나 더';
+   add.onclick=()=>{line.after(line.cloneNode(true)); render()};
+   const del=document.createElement('button'); del.type='button'; del.textContent='🗑'; del.title='이 줄 지우기';
+   del.onclick=()=>{if(confirm(`이 줄을 지울까요?\n"${line.textContent.trim().slice(0,40)}"`)){line.remove(); render()}};
+   row.append(inp,size,col,font,tog('굵게','fontWeight','bold',x=>+x>=600),tog('기울임','fontStyle','italic',x=>x=='italic'),add,del);
+   form.append(row);
   }
  });
  $f.style.height=doc.body.scrollHeight+'px'; // 쪽이 늘어도 미리보기가 잘리지 않게
