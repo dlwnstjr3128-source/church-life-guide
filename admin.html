@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>카드 주보 관리자</title>
+<style>
+body{margin:0;font-family:'Apple SD Gothic Neo',sans-serif;background:#eee}
+header{position:sticky;top:0;z-index:1;background:#1f4d3a;color:#fff;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header b{margin-right:auto;font-size:18px}
+button,input{font-size:16px;padding:8px 12px;border-radius:8px;border:0}
+button{background:#f08a7e;color:#fff;cursor:pointer}
+#msg{width:100%;font-size:14px}
+iframe{width:100%;height:calc(100vh - 110px);border:0;background:#ddd}
+</style></head><body>
+<header>
+ <b>카드 주보 관리자</b>
+ <input id="tok" type="password" placeholder="GitHub 열쇠(토큰)">
+ <button id="save">💾 저장하기</button>
+ <a href="./" target="_blank" style="color:#fff">주보 보기 ↗</a>
+ <div id="msg">글자를 눌러 바로 고치세요. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 주보에 반영됩니다.</div>
+</header>
+<iframe id="f" src="index.html?edit"></iframe>
+<script>
+// 저장소 이름은 주소에서 알아냄: https://아이디.github.io/저장소/admin.html
+const owner=location.hostname.split('.')[0], repo=location.pathname.split('/')[1];
+const api=`https://api.github.com/repos/${owner}/${repo}/contents/index.html`;
+const tok=document.getElementById('tok'), msg=document.getElementById('msg');
+tok.value=localStorage.ghToken||'';
+document.getElementById('save').onclick=async()=>{
+ if(!tok.value)return msg.textContent='❗ GitHub 열쇠(토큰)를 먼저 넣어 주세요.';
+ localStorage.ghToken=tok.value;
+ const doc=document.getElementById('f').contentDocument;
+ doc.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
+ const html='<!doctype html>\n'+doc.documentElement.outerHTML;
+ doc.querySelectorAll('.card').forEach(c=>c.contentEditable=true);
+ const h={Authorization:'Bearer '+tok.value,Accept:'application/vnd.github+json'};
+ msg.textContent='저장하는 중…';
+ try{
+  const cur=await fetch(api,{headers:h,cache:'no-store'});
+  if(!cur.ok)throw cur.status;
+  const {sha}=await cur.json();
+  const b=new TextEncoder().encode(html); let bin=''; b.forEach(x=>bin+=String.fromCharCode(x));
+  const r=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify({message:'관리자에서 주보 수정',content:btoa(bin),sha})});
+  if(!r.ok)throw r.status;
+  msg.textContent='✅ 저장했습니다. 1~2분 뒤 주보에 반영됩니다.';
+ }catch(e){msg.textContent='❌ 저장 실패('+e+'). 401/403이면 열쇠(토큰)가 틀렸거나 기한이 지났습니다.'}
+};
+</script>
+</body></html>
