@@ -8,30 +8,70 @@ header b{margin-right:auto;font-size:18px}
 button,input{font-size:16px;padding:8px 12px;border-radius:8px;border:0}
 button{background:#f08a7e;color:#fff;cursor:pointer}
 #msg{width:100%;font-size:14px}
+#login{position:fixed;inset:0;z-index:5;background:#1f4d3a;display:flex;align-items:center;justify-content:center}
+#login form{background:#fff;padding:30px;border-radius:16px;display:flex;flex-direction:column;gap:12px;width:340px;font-size:16px}
+#login input{border:1px solid #ccc}
+#login a{color:#888;font-size:14px;text-align:center}
 iframe{width:100%;height:calc(100vh - 110px);border:0;background:#ddd}
 </style></head><body>
 <header>
  <b>카드 주보 관리자</b>
- <input id="tok" type="password" placeholder="GitHub 열쇠(토큰)">
  <button id="save">💾 저장하기</button>
  <a href="./" target="_blank" style="color:#fff">주보 보기 ↗</a>
  <div id="msg">글자를 눌러 바로 고치세요. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 주보에 반영됩니다.</div>
 </header>
+<div id="login"><form id="lf">
+ <b style="font-size:20px">🔒 관리자 들어가기</b>
+ <input id="tok" type="password" placeholder="GitHub 열쇠(토큰) — 처음 한 번만" autocomplete="off">
+ <input id="pw" type="password" placeholder="비밀번호" required>
+ <button>들어가기</button>
+ <div id="lmsg"></div>
+ <a href="#" id="reset">열쇠를 다시 넣기</a>
+</form></div>
 <iframe id="f" src="index.html?edit"></iframe>
 <script>
 // 저장소 이름은 주소에서 알아냄: https://아이디.github.io/저장소/admin.html
 const owner=location.hostname.split('.')[0], repo=location.pathname.split('/')[1];
 const api=`https://api.github.com/repos/${owner}/${repo}/contents/index.html`;
-const tok=document.getElementById('tok'), msg=document.getElementById('msg');
-tok.value=localStorage.ghToken||'';
+const msg=document.getElementById('msg'), $=id=>document.getElementById(id);
+let token='';
+// 열쇠는 비밀번호로 잠가서(암호화) 이 기기에만 보관. 비밀번호를 모르면 열쇠를 꺼낼 수 없음
+const te=new TextEncoder(), b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))), unb=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function key(pw,salt){
+ const k=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:300000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+const hasKey=()=>!!localStorage.lockedToken;
+function showLogin(){ $('tok').style.display=hasKey()?'none':''; $('tok').required=!hasKey();
+ $('reset').style.display=hasKey()?'':'none';
+ $('lmsg').textContent=hasKey()?'비밀번호를 넣어 주세요.':'처음 한 번: 열쇠(토큰)를 넣고, 앞으로 쓸 비밀번호를 정하세요.'; }
+if(localStorage.ghToken){$('tok').value=localStorage.ghToken; delete localStorage.ghToken} // 예전에 그냥 저장된 열쇠는 지움
+showLogin();
+$('reset').onclick=e=>{e.preventDefault(); if(confirm('저장된 열쇠를 지우고 새로 넣을까요?')){delete localStorage.lockedToken; showLogin()}};
+$('lf').onsubmit=async e=>{
+ e.preventDefault(); const pw=$('pw').value;
+ try{
+  if(hasKey()){
+   const {s:salt,i:iv,c}=JSON.parse(localStorage.lockedToken);
+   token=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(iv)},await key(pw,unb(salt)),unb(c)));
+  }else{
+   const t=$('tok').value.trim();
+   const r=await fetch(api,{headers:{Authorization:'Bearer '+t},cache:'no-store'});
+   if(!r.ok)return $('lmsg').textContent='❌ 열쇠(토큰)가 맞지 않습니다('+r.status+'). 다시 확인해 주세요.';
+   const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+   const c=await crypto.subtle.encrypt({name:'AES-GCM',iv},await key(pw,salt),te.encode(t));
+   localStorage.lockedToken=JSON.stringify({s:b64(salt),i:b64(iv),c:b64(c)}); token=t;
+  }
+  $('login').remove();
+ }catch(err){$('lmsg').textContent='❌ 비밀번호가 틀렸습니다.'}
+};
 document.getElementById('save').onclick=async()=>{
- if(!tok.value)return msg.textContent='❗ GitHub 열쇠(토큰)를 먼저 넣어 주세요.';
- localStorage.ghToken=tok.value;
+ if(!token)return location.reload();
  const doc=document.getElementById('f').contentDocument;
  doc.querySelectorAll('[contenteditable]').forEach(e=>e.removeAttribute('contenteditable'));
  const html='<!doctype html>\n'+doc.documentElement.outerHTML;
  doc.querySelectorAll('.card').forEach(c=>c.contentEditable=true);
- const h={Authorization:'Bearer '+tok.value,Accept:'application/vnd.github+json'};
+ const h={Authorization:'Bearer '+token,Accept:'application/vnd.github+json'};
  msg.textContent='저장하는 중…';
  try{
   const cur=await fetch(api,{headers:h,cache:'no-store'});
@@ -41,7 +81,7 @@ document.getElementById('save').onclick=async()=>{
   const r=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify({message:'관리자에서 주보 수정',content:btoa(bin),sha})});
   if(!r.ok)throw r.status;
   msg.textContent='✅ 저장했습니다. 1~2분 뒤 주보에 반영됩니다.';
- }catch(e){msg.textContent='❌ 저장 실패('+e+'). 401/403이면 열쇠(토큰)가 틀렸거나 기한이 지났습니다.'}
+ }catch(e){msg.textContent='❌ 저장 실패('+e+'). 401/403이면 열쇠(토큰)가 틀렸거나 기한이 지났습니다. 로그인 화면의 [열쇠를 다시 넣기]를 누르세요.'}
 };
 </script>
 </body></html>
