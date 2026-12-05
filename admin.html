@@ -24,7 +24,7 @@ iframe{width:1100px;height:21000px;border:0;transform:scale(.4);transform-origin
  <b>카드 주보 관리자</b>
  <button id="save">💾 저장하기</button>
  <a href="./" target="_blank" style="color:#fff">주보 보기 ↗</a>
- <div id="msg">아래 칸의 글자를 고치세요. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 주보에 반영됩니다.</div>
+ <div id="msg">아래 칸의 글자를 고치세요. 쪽마다 [➕ 아래에 빈 쪽]·[📄 이 쪽 복사]·[🗑 이 쪽 지우기] 단추가 있습니다. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 주보에 반영됩니다.</div>
 </header>
 <div id="login"><form id="lf">
  <b style="font-size:20px">🔒 관리자 들어가기</b>
@@ -38,12 +38,24 @@ iframe{width:1100px;height:21000px;border:0;transform:scale(.4);transform-origin
 <script>
 // 주보의 글자 한 줄마다 입력칸을 만듦. 칸에서 고치면 글자만 바뀌고 모양·틀은 그대로 지켜짐
 const $f=document.getElementById('f');
-$f.onload=()=>{
- const form=document.getElementById('form'); form.innerHTML='';
- $f.contentDocument.querySelectorAll('.card').forEach((card,i)=>{
+// 새 쪽 틀: 칸으로 고칠 글자가 있어야 하므로 안내 글자를 넣어 둠
+const blank=`<section class="card">
+ <div class="tag">작은 제목</div>
+ <h2>큰 제목</h2>
+ <div class="box"><p>첫째 줄</p><p>둘째 줄</p><p>셋째 줄</p><p>넷째 줄</p><p>다섯째 줄</p></div>
+</section>`;
+function btn(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='font-size:13px;padding:4px 8px;margin:0 4px 0 0;background:#1f4d3a';b.onclick=()=>{fn();render()};return b}
+function render(){
+ const doc=$f.contentDocument, form=document.getElementById('form'); form.innerHTML='';
+ const cards=doc.querySelectorAll('.card');
+ cards.forEach((card,i)=>{
   const h=document.createElement('h3'); h.textContent=`${i+1}쪽 ${card.querySelector('h2')?.textContent||''}`;
   h.onclick=()=>document.getElementById('pv').scrollTop=card.offsetTop*.4; form.append(h);
-  const w=document.createTreeWalker(card,NodeFilter.SHOW_TEXT);
+  form.append(
+   btn('➕ 아래에 빈 쪽',()=>card.insertAdjacentHTML('afterend',blank)),
+   btn('📄 이 쪽 복사',()=>card.after(card.cloneNode(true))),
+   btn('🗑 이 쪽 지우기',()=>cards.length>1&&confirm(`${i+1}쪽을 지울까요? (저장하기 전까지는 창을 새로 열면 되살아납니다)`)&&card.remove()));
+  const w=doc.createTreeWalker(card,NodeFilter.SHOW_TEXT);
   for(let t;t=w.nextNode();)if(t.nodeValue.trim()){
    const [,a,v,z]=t.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/); // 앞뒤 빈칸은 지켜서 글자가 붙지 않게
    const inp=document.createElement('input'); inp.value=v;
@@ -51,7 +63,9 @@ $f.onload=()=>{
    inp.onfocus=h.onclick; form.append(inp);
   }
  });
-};
+ $f.style.height=doc.body.scrollHeight+'px'; // 쪽이 늘어도 미리보기가 잘리지 않게
+}
+$f.onload=render;
 // 저장소 이름은 주소에서 알아냄: https://아이디.github.io/저장소/admin.html
 const owner=location.hostname.split('.')[0], repo=location.pathname.split('/')[1];
 const api=`https://api.github.com/repos/${owner}/${repo}/contents/index.html`;
