@@ -35,7 +35,7 @@ iframe{width:1100px;height:21000px;border:0;transform:scale(.4);transform-origin
  <b>교회 생활 안내 관리자</b>
  <button id="save">💾 저장하기</button>
  <a href="./" target="_blank" style="color:#fff">교회 생활 안내 보기 ↗</a>
- <div id="msg">아래 칸의 글자를 고치세요. 왼쪽을 올리고 내리면 오른쪽 그림도 따라 움직입니다. 1~12월 계획은 달마다 [주일 일정]과 [특별 행사] 칸에 따로 적으세요(한 줄에 하나씩). 줄마다 [크기·색·모양·굵게·기울임]과 [⤵ 줄 바꾸기]·[▲▼ 줄 순서]·[➕ 줄 추가]·[↵ 빈 줄]·[🗑 줄 지우기]가 있습니다. 칸에서 엔터를 누르면 커서 뒤 글자가 아랫줄로 내려갑니다. 글자를 다 지워도 빈 줄로 남습니다. 쪽마다 [➕ 아래에 빈 쪽]·[📄 이 쪽 복사]·[🗑 이 쪽 지우기] 단추가 있습니다. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 교회 생활 안내에 반영됩니다.</div>
+ <div id="msg">아래 칸의 글자를 고치세요. 왼쪽을 올리고 내리면 오른쪽 그림도 따라 움직입니다. 1~12월 계획은 달마다 [주일 일정]과 [특별 행사] 칸에 따로 적으세요(한 줄에 하나씩). 줄마다 [크기·색·모양·굵게·기울임]과 [▲▼ 줄 순서]·[➕ 줄 추가]·[↵ 빈 줄]·[🗑 줄 지우기]가 있습니다. 글자를 다 지워도 빈 줄로 남습니다. 쪽마다 [➕ 아래에 빈 쪽]·[📄 이 쪽 복사]·[🗑 이 쪽 지우기] 단추가 있습니다. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 교회 생활 안내에 반영됩니다.</div>
 </header>
 <div id="login"><form id="lf">
  <b style="font-size:20px">🔒 관리자 들어가기</b>
@@ -57,7 +57,6 @@ const blank=`<section class="card">
 </section>`;
 function btn(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.cssText='font-size:13px;padding:4px 8px;margin:0 4px 0 0;background:#1f4d3a';b.onclick=()=>{fn();render()};return b}
 let secs=[]; // [제목줄, 그 쪽] — 왼쪽을 올리고 내릴 때 오른쪽 그림이 따라가게
-let focusNext=null, focusInp=null; // 줄을 바꾼 뒤 커서를 옮길 새 줄
 function render(){
  const doc=$f.contentDocument, form=document.getElementById('form'); form.innerHTML=''; secs=[];
  const cards=doc.querySelectorAll('.card');
@@ -105,18 +104,6 @@ function render(){
    gap.onclick=()=>{const c=line.cloneNode(true), ws=doc.createTreeWalker(c,NodeFilter.SHOW_TEXT); let first=true;
     for(let x;x=ws.nextNode();)if(x.nodeValue.trim()){x.nodeValue=first?'\u00A0':'';first=false}
     line.after(c); render()};
-   // 줄 바꾸기: 글자 사이에 커서를 두고 엔터(또는 단추)를 누르면 커서 뒤 글자가 아랫줄로 내려감
-   const split=()=>{
-    const p=inp.selectionStart??inp.value.length, before=inp.value.slice(0,p).trimEnd(), after=inp.value.slice(p).trimStart();
-    const texts=l=>{const r=[],ws=doc.createTreeWalker(l,NodeFilter.SHOW_TEXT);for(let x;x=ws.nextNode();)r.push(x);return r};
-    const k=texts(line).indexOf(t), c=line.cloneNode(true);
-    texts(c).forEach((x,j)=>{if(j===k)x.nodeValue=after||' '; else if(x.nodeValue.trim())x.nodeValue=''});
-    t.nodeValue=before?a+before+z:' ';
-    line.after(c); focusNext=texts(c)[k]; render()};
-   inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault(); split()}};
-   if(t===focusNext)focusInp=inp;
-   const br=document.createElement('button'); br.type='button'; br.textContent='⤵ 줄 바꾸기'; br.title='커서 뒤의 글자를 아랫줄로 내리기 (칸에서 엔터를 눌러도 됩니다)';
-   br.onmousedown=e=>e.preventDefault(); br.onclick=split;
    // 줄 순서 바꾸기: 위·아래 줄과 자리 바꾸기
    const up=document.createElement('button'); up.type='button'; up.textContent='▲'; up.title='이 줄을 위로';
    up.onclick=()=>{const s=line.previousElementSibling; if(s){s.before(line); render()}};
@@ -124,7 +111,7 @@ function render(){
    dn.onclick=()=>{const s=line.nextElementSibling; if(s){s.after(line); render()}};
    const del=document.createElement('button'); del.type='button'; del.textContent='🗑'; del.title='이 줄 지우기';
    del.onclick=()=>{if(confirm(`이 줄을 지울까요?\n"${line.textContent.trim().slice(0,40)}"`)){line.remove(); render()}};
-   row.append(inp,size,col,font,tog('굵게','fontWeight','bold',x=>+x>=600),tog('기울임','fontStyle','italic',x=>x=='italic'),br,up,dn,add,gap,del);
+   row.append(inp,size,col,font,tog('굵게','fontWeight','bold',x=>+x>=600),tog('기울임','fontStyle','italic',x=>x=='italic'),up,dn,add,gap,del);
    form.append(row);
   }
   plans.forEach(tb=>{
@@ -148,8 +135,6 @@ function render(){
  });
  $f.style.height=doc.body.scrollHeight+'px'; // 쪽이 늘어도 미리보기가 잘리지 않게
  // 줄을 바꾼 뒤에는 새 줄의 맨 앞에 커서를 두어 바로 이어서 쓸 수 있게
- if(focusInp){const sy=scrollY; focusInp.focus({preventScroll:true}); focusInp.setSelectionRange(0,0); scrollTo(0,sy)}
- focusNext=focusInp=null;
 }
 $f.onload=render;
 // 왼쪽을 올리고 내리면, 지금 보고 있는 쪽의 그림으로 오른쪽 미리보기도 따라 움직임
