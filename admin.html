@@ -35,7 +35,7 @@ iframe{width:1100px;height:21000px;border:0;transform:scale(.4);transform-origin
  <b>교회 생활 안내 관리자</b>
  <button id="save">💾 저장하기</button>
  <a href="./" target="_blank" style="color:#fff">교회 생활 안내 보기 ↗</a>
- <div id="msg">아래 칸의 글자를 고치세요. 왼쪽을 올리고 내리면 오른쪽 그림도 따라 움직입니다. 1~12월 계획은 달마다 [주일 일정]과 [특별 행사] 칸에 따로 적으세요(한 줄에 하나씩). 줄마다 [크기·색·모양·굵게·기울임]과 [➕ 줄 추가]·[🗑 줄 지우기]가 있습니다. 쪽마다 [➕ 아래에 빈 쪽]·[📄 이 쪽 복사]·[🗑 이 쪽 지우기] 단추가 있습니다. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 교회 생활 안내에 반영됩니다.</div>
+ <div id="msg">아래 칸의 글자를 고치세요. 왼쪽을 올리고 내리면 오른쪽 그림도 따라 움직입니다. 1~12월 계획은 달마다 [주일 일정]과 [특별 행사] 칸에 따로 적으세요(한 줄에 하나씩). 줄마다 [크기·색·모양·굵게·기울임]과 [➕ 줄 추가]·[↵ 빈 줄]·[🗑 줄 지우기]. 글자를 다 지워도 빈 줄로 남습니다가 있습니다. 쪽마다 [➕ 아래에 빈 쪽]·[📄 이 쪽 복사]·[🗑 이 쪽 지우기] 단추가 있습니다. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 교회 생활 안내에 반영됩니다.</div>
 </header>
 <div id="login"><form id="lf">
  <b style="font-size:20px">🔒 관리자 들어가기</b>
@@ -70,16 +70,22 @@ function render(){
   // 1~12월 계획 표(머리에 '주일 일정'이 있는 표)는 아래에서 달마다 칸을 따로 만듦
   const plans=[...card.querySelectorAll('table')].filter(tb=>/주일 일정/.test(tb.querySelector('tr')?.textContent||''));
   const w=doc.createTreeWalker(card,NodeFilter.SHOW_TEXT);
-  for(let t;t=w.nextNode();)if(t.nodeValue.trim()&&!plans.some(tb=>tb.contains(t))){
-   const [,a,v,z]=t.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/); // 앞뒤 빈칸은 지켜서 글자가 붙지 않게
+  const lineOf=t=>{let l=t.parentElement.closest('tr,li,.row,p,h2,h3,.tag,.blank,small,div'); return !card.contains(l)||l===card?t.parentElement:l};
+  for(let t;t=w.nextNode();){
+   if(plans.some(tb=>tb.contains(t)))continue;
+   // 빈 줄: 글자를 다 지우면 보이지 않는 빈칸(\u00A0) 하나만 남겨서 줄이 없어지지 않게 함
+   const isBlank=/^\u00A0+$/.test(t.nodeValue)&&!lineOf(t).textContent.trim();
+   if(!t.nodeValue.trim()&&!isBlank)continue;
+   let [,a,v,z]=t.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/); // 앞뒤 빈칸은 지켜서 글자가 붙지 않게
+   if(isBlank)a=z='';
    // 줄 = 글자를 품은 한 줄 단위(표의 한 행, 목록 한 칸, 문단 등)
-   let line=t.parentElement.closest('tr,li,.row,p,h2,h3,.tag,.blank,small,div'); if(!card.contains(line)||line===card)line=t.parentElement;
+   const line=lineOf(t);
    // 모양은 이 글자만 바꿈: 부모에 다른 것도 섞여 있으면 글자를 <span>으로 감싸서 바꿈
    const el=()=>{let p=t.parentElement; if(p.childNodes.length>1){p=doc.createElement('span');t.replaceWith(p);p.append(t)} return p};
    const cs=doc.defaultView.getComputedStyle(t.parentElement);
    const row=document.createElement('div'); row.className='ln';
-   const inp=document.createElement('input'); inp.value=v;
-   inp.oninput=()=>t.nodeValue=a+inp.value+z;
+   const inp=document.createElement('input'); inp.value=v; inp.placeholder='(빈 줄)';
+   inp.oninput=()=>t.nodeValue=inp.value.trim()?a+inp.value+z:'\u00A0';
    inp.onfocus=h.onclick;
    const size=document.createElement('input'); size.type='number'; size.min=10; size.max=150; size.title='글자 크기'; size.value=parseInt(cs.fontSize);
    size.oninput=()=>el().style.fontSize=size.value+'px';
@@ -94,9 +100,13 @@ function render(){
     b.onclick=()=>{const e=el();e.style[prop]=isOn(doc.defaultView.getComputedStyle(e)[prop])?'normal':on};return b};
    const add=document.createElement('button'); add.type='button'; add.textContent='➕'; add.title='이 줄 아래에 같은 줄 하나 더';
    add.onclick=()=>{line.after(line.cloneNode(true)); render()};
+   const gap=document.createElement('button'); gap.type='button'; gap.textContent='↵ 빈 줄'; gap.title='이 줄 아래에 빈 줄 하나 넣기';
+   gap.onclick=()=>{const c=line.cloneNode(true), ws=doc.createTreeWalker(c,NodeFilter.SHOW_TEXT); let first=true;
+    for(let x;x=ws.nextNode();)if(x.nodeValue.trim()){x.nodeValue=first?'\u00A0':'';first=false}
+    line.after(c); render()};
    const del=document.createElement('button'); del.type='button'; del.textContent='🗑'; del.title='이 줄 지우기';
    del.onclick=()=>{if(confirm(`이 줄을 지울까요?\n"${line.textContent.trim().slice(0,40)}"`)){line.remove(); render()}};
-   row.append(inp,size,col,font,tog('굵게','fontWeight','bold',x=>+x>=600),tog('기울임','fontStyle','italic',x=>x=='italic'),add,del);
+   row.append(inp,size,col,font,tog('굵게','fontWeight','bold',x=>+x>=600),tog('기울임','fontStyle','italic',x=>x=='italic'),add,gap,del);
    form.append(row);
   }
   plans.forEach(tb=>{
@@ -109,8 +119,8 @@ function render(){
      const lab=document.createElement('label'); lab.textContent=(heads[k+1]||'')+' (한 줄에 하나씩)';
      const ta=document.createElement('textarea'); ta.rows=4;
      // 칸 안의 줄바꿈(<br>)을 글상자의 줄로 바꿔 보여 줌
-     ta.value=td.innerHTML.split(/<br\s*\/?>/i).map(x=>{const d=doc.createElement('div');d.innerHTML=x;return d.textContent.trim()}).filter(Boolean).join('\n');
-     ta.oninput=()=>{td.replaceChildren(); ta.value.split('\n').map(x=>x.trim()).filter(Boolean).forEach((x,j)=>{if(j)td.append(doc.createElement('br')); td.append(x)})};
+     ta.value=td.innerHTML.split(/<br\s*\/?>/i).map(x=>{const d=doc.createElement('div');d.innerHTML=x;return d.textContent.trim()}).join('\n').trim();
+     ta.oninput=()=>{td.replaceChildren(); ta.value.trim().split('\n').map(x=>x.trim()).forEach((x,j)=>{if(j)td.append(doc.createElement('br')); td.append(x||'\u00A0')})};
      ta.onfocus=h.onclick;
      lab.append(ta); box.append(lab);
     });
