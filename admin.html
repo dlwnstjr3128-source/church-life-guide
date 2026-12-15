@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>카드 주보 관리자</title>
+<title>교회 생활 안내 관리자</title>
 <style>
 body{margin:0;font-family:'Apple SD Gothic Neo',sans-serif;background:#eee}
 header{position:sticky;top:0;z-index:1;background:#1f4d3a;color:#fff;padding:10px 14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -27,10 +27,10 @@ iframe{width:1100px;height:21000px;border:0;transform:scale(.4);transform-origin
 @media(max-width:800px){#pv{display:none}}
 </style></head><body>
 <header>
- <b>카드 주보 관리자</b>
+ <b>교회 생활 안내 관리자</b>
  <button id="save">💾 저장하기</button>
- <a href="./" target="_blank" style="color:#fff">주보 보기 ↗</a>
- <div id="msg">아래 칸의 글자를 고치세요. 줄마다 [크기·색·모양·굵게·기울임]과 [➕ 줄 추가]·[🗑 줄 지우기]가 있습니다. 쪽마다 [➕ 아래에 빈 쪽]·[📄 이 쪽 복사]·[🗑 이 쪽 지우기] 단추가 있습니다. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 주보에 반영됩니다.</div>
+ <a href="./" target="_blank" style="color:#fff">교회 생활 안내 보기 ↗</a>
+ <div id="msg">아래 칸의 글자를 고치세요. 줄마다 [크기·색·모양·굵게·기울임]과 [➕ 줄 추가]·[🗑 줄 지우기]가 있습니다. 쪽마다 [➕ 아래에 빈 쪽]·[📄 이 쪽 복사]·[🗑 이 쪽 지우기] 단추가 있습니다. 다 고친 뒤 [저장하기]를 누르면 1~2분 뒤 교회 생활 안내에 반영됩니다.</div>
 </header>
 <div id="login"><form id="lf">
  <b style="font-size:20px">🔒 관리자 들어가기</b>
@@ -42,7 +42,7 @@ iframe{width:1100px;height:21000px;border:0;transform:scale(.4);transform-origin
 </form></div>
 <main><div id="form">불러오는 중…</div><div id="pv"><iframe id="f" src="index.html?edit"></iframe></div></main>
 <script>
-// 주보의 글자 한 줄마다 입력칸을 만듦. 칸에서 고치면 글자만 바뀌고 모양·틀은 그대로 지켜짐
+// 교회 생활 안내의 글자 한 줄마다 입력칸을 만듦. 칸에서 고치면 글자만 바뀌고 모양·틀은 그대로 지켜짐
 const $f=document.getElementById('f');
 // 새 쪽 틀: 칸으로 고칠 글자가 있어야 하므로 안내 글자를 넣어 둠
 const blank=`<section class="card">
@@ -142,9 +142,9 @@ document.getElementById('save').onclick=async()=>{
   if(!cur.ok)throw cur.status;
   const {sha}=await cur.json();
   const b=new TextEncoder().encode(html); let bin=''; b.forEach(x=>bin+=String.fromCharCode(x));
-  const r=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify({message:'관리자에서 주보 수정',content:btoa(bin),sha})});
+  const r=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify({message:'관리자에서 교회 생활 안내 수정',content:btoa(bin),sha})});
   if(!r.ok)throw r.status;
-  msg.textContent='✅ 저장했습니다. 1~2분 뒤 주보에 반영됩니다.';
+  msg.textContent='✅ 저장했습니다. 1~2분 뒤 교회 생활 안내에 반영됩니다.';
  }catch(e){msg.textContent='❌ 저장 실패('+e+'). 401/403이면 열쇠(토큰)가 틀렸거나 기한이 지났습니다. 로그인 화면의 [열쇠를 다시 넣기]를 누르세요.'}
 };
 </script>
