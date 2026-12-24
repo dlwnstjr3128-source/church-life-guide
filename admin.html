@@ -69,12 +69,16 @@ function render(){
    btn('🗑 이 쪽 지우기',()=>cards.length>1&&confirm(`${i+1}쪽을 지울까요? (저장하기 전까지는 창을 새로 열면 되살아납니다)`)&&card.remove()));
   // 1~12월 계획 표(머리에 '주일 일정'이 있는 표)는 아래에서 달마다 칸을 따로 만듦
   const plans=[...card.querySelectorAll('table')].filter(tb=>/주일 일정/.test(tb.querySelector('tr')?.textContent||''));
+  // 셀 명단 표의 빈 칸(직장·가족 등)에도 입력칸이 생기게: 이름 수만큼 빈 줄(\u00A0)을 채움
+  card.querySelectorAll('table.cell tr').forEach(tr=>{const n=Math.max(1,tr.querySelectorAll('td:first-child b').length);
+   [...tr.querySelectorAll('td')].slice(1).forEach(td=>{const ps=td.innerHTML.split(/<br\s*\/?>/i); while(ps.length<n)ps.push('');
+    if(ps.some(x=>!x.replace(/&nbsp;/g,'').trim()))td.innerHTML=ps.map(x=>x.replace(/&nbsp;/g,'').trim()?x:'&nbsp;').join('<br>')})});
   const w=doc.createTreeWalker(card,NodeFilter.SHOW_TEXT);
   const lineOf=t=>{let l=t.parentElement.closest('tr,li,.row,p,h2,h3,.tag,.blank,small,div'); return !card.contains(l)||l===card?t.parentElement:l};
   for(let t;t=w.nextNode();){
    if(plans.some(tb=>tb.contains(t)))continue;
    // 빈 줄: 글자를 다 지우면 보이지 않는 빈칸(\u00A0) 하나만 남겨서 줄이 없어지지 않게 함
-   const isBlank=/^\u00A0+$/.test(t.nodeValue)&&!lineOf(t).textContent.trim();
+   const isBlank=/^\u00A0+$/.test(t.nodeValue)&&(!lineOf(t).textContent.trim()||!!t.parentElement.closest('table.cell td'));
    if(!t.nodeValue.trim()&&!isBlank)continue;
    let [,a,v,z]=t.nodeValue.match(/^(\s*)([\s\S]*?)(\s*)$/); // 앞뒤 빈칸은 지켜서 글자가 붙지 않게
    if(isBlank)a=z='';
