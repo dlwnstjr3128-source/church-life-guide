@@ -140,7 +140,8 @@ function render(){
  $f.style.height=doc.body.scrollHeight+'px'; // 쪽이 늘어도 미리보기가 잘리지 않게
  // 줄을 바꾼 뒤에는 새 줄의 맨 앞에 커서를 두어 바로 이어서 쓸 수 있게
 }
-$f.onload=render; $f.src='index.html?edit&t='+Date.now(); // 늘 새 판을 불러옴(옛 화면 기억 안 씀)
+const srcUrl='index.html?edit&t='+Date.now(); let base=null; fetch(srcUrl,{cache:'no-store'}).then(r=>r.text()).then(t=>base=t).catch(()=>{});
+$f.onload=render; $f.src=srcUrl; // 늘 새 판을 불러옴(옛 화면 기억 안 씀)
 // 왼쪽을 올리고 내리면, 지금 보고 있는 쪽의 그림으로 오른쪽 미리보기도 따라 움직임
 let ticking=false;
 addEventListener('scroll',()=>{if(ticking)return; ticking=true; requestAnimationFrame(()=>{ticking=false;
@@ -195,10 +196,13 @@ document.getElementById('save').onclick=async()=>{
  try{
   const cur=await fetch(api,{headers:h,cache:'no-store'});
   if(!cur.ok)throw cur.status;
-  const {sha}=await cur.json();
+  const j=await cur.json(), sha=j.sha;
+  const now=j.content?new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\n/g,'')),x=>x.charCodeAt(0))):null;
+  if(base!==null&&now!==null&&now!==base){msg.textContent='⚠️ 이 화면을 연 뒤에 다른 곳(다윗)에서 안내가 바뀌었습니다.';alert('이 화면을 연 뒤에 교회 생활 안내가 바뀌었습니다.\n그대로 저장하면 바뀐 내용이 지워집니다.\n\n확인을 누르면 새 판을 불러옵니다. 방금 고치신 것은 다시 한 번 고쳐 주세요.');return location.reload();}
   const b=new TextEncoder().encode(html); let bin=''; b.forEach(x=>bin+=String.fromCharCode(x));
   const r=await fetch(api,{method:'PUT',headers:h,body:JSON.stringify({message:'관리자에서 교회 생활 안내 수정',content:btoa(bin),sha})});
   if(!r.ok)throw r.status;
+  base=html;
   msg.textContent='✅ 저장했습니다. 1~2분 뒤 교회 생활 안내에 반영됩니다.';
  }catch(e){msg.textContent='❌ 저장 실패('+e+'). 401/403이면 열쇠(토큰)가 틀렸거나 기한이 지났습니다. 로그인 화면의 [열쇠를 다시 넣기]를 누르세요.'}
 };
