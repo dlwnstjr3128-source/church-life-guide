@@ -7,6 +7,7 @@
 @font-face{font-family:'GmarketSansBold';src:local('GmarketSansBold'),url('https://fastly.jsdelivr.net/gh/projectnoonnu/noonfonts_2001@1.1/GmarketSansBold.woff') format('woff')}
 @page{size:1080px 1440px;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{background:#ddd;font-family:'Apple SD Gothic Neo','NanumBarunGothic',sans-serif;color:#2b2622}
 .card{width:1080px;height:1440px;margin:0 auto 30px;position:relative;overflow:hidden;
  background:radial-gradient(circle at 90% 6%,#fde2dc 0 180px,transparent 181px),radial-gradient(circle at 4% 96%,#e3efe6 0 200px,transparent 201px),#fbf7f0;
@@ -39,6 +40,7 @@ table.cell{font-size:26px;margin-bottom:8px}table.cell th{font-size:26px;padding
 
 .cellpage h2{margin-bottom:30px}.cellpage h3{margin:26px 0 14px}.cellpage h3 span{display:inline-block;vertical-align:middle;margin-left:14px;font-family:'GmarketSansMedium';background:#fde2dc;border-radius:30px;padding:4px 22px;font-size:26px!important}.cellpage td .nm{display:inline-block;text-align:left}.cellpage table.cell th,.cellpage table.cell td{text-align:center;vertical-align:middle}.cellpage table.cell tr:nth-child(odd) td{background:#fcf8f3}.cellpage .verse{margin-top:auto!important;padding-top:40px}
 table.duty th,table.duty td{text-align:center;vertical-align:middle}table.duty th:first-child{width:26%}table.duty td{padding:20px 8px;font-size:31px;word-break:keep-all}table.duty td.m{line-height:1.35}table.duty tr:nth-child(odd) td{background:#fcf8f3}
+@media screen{.card.grow{height:var(--h)}}
 </style></head><body>
 
 <!-- 1. 표지 -->
@@ -464,6 +466,11 @@ document.querySelectorAll('.card').forEach((c,i,a)=>{
 // 오른쪽 위에 관리자 버튼. 스크립트로 붙여서 관리자 저장 때 파일에 섞이지 않음
 if(!/^\?edit/.test(location.search)&&!n)
  document.body.insertAdjacentHTML('beforeend','<a href="admin.html" style="position:fixed;top:16px;right:16px;z-index:9;background:#1f4d3a;color:#fff;padding:12px 22px;border-radius:30px;font-size:20px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.25)">⚙️ 관리자</a>');
+// 휴대폰이 글자를 키워 내용이 카드 밖으로 밀리면, 그 카드만 화면에서 길게 늘림 (인쇄·PDF는 그대로)
+function fitCards(){document.querySelectorAll('.card').forEach(c=>{c.classList.remove('grow');const t=c.getBoundingClientRect().top;let b=0;
+ [...c.children].forEach(e=>{if(!e.classList.contains('foot'))b=Math.max(b,e.getBoundingClientRect().bottom-t)});
+ if(b>1400){c.style.setProperty('--h',Math.ceil(b+110)+'px');c.classList.add('grow')}})}
+if(!/^\?edit/.test(location.search)){fitCards();addEventListener('load',fitCards);document.fonts&&document.fonts.ready.then(fitCards);addEventListener('resize',fitCards)}
 if(n)document.body.style.background='none',document.querySelector('.card').style.margin=0;
 </script>
 
