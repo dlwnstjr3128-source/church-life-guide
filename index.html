@@ -460,7 +460,7 @@ const n=+location.hash.slice(1);
 // 관리자(admin.html)가 ?edit 로 열면 쪽번호를 붙이지 않음 (저장 때 파일에 섞이지 않게)
 if(!/^\?edit/.test(location.search))
 document.querySelectorAll('.card').forEach((c,i,a)=>{
- if(i)c.insertAdjacentHTML('beforeend',`<div class="foot" style="bottom:52px;font-size:24px">${i+1} / ${a.length}</div>`);
+ if(i)c.insertAdjacentHTML('beforeend',`<div class="foot" style="top:44px;bottom:auto;left:auto;right:56px;text-align:right;font-size:24px">${i+1} / ${a.length}</div>`);
  if(n&&i+1!==n)c.remove();
 });
 // 오른쪽 위에 관리자 버튼. 스크립트로 붙여서 관리자 저장 때 파일에 섞이지 않음
